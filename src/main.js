@@ -10,7 +10,7 @@ import { initHearts } from './hearts.js';
 import { initBubble } from './bubble-manager.js';
 import { initBehavior } from './behavior.js';
 import { initInteraction } from './interaction.js';
-import { getDefaultScale, initProviderChooser, openSettingsWindow, showContextMenu, openChatWindow } from './settings.js';
+import { getDefaultScale, initProviderChooser, openSettingsWindow, showContextMenu } from './settings.js';
 import { applyStatusLayout } from './status-layout.js';
 import { isCustomSprite, loadCustomSpriteDataUrl } from './custom-sprites.js';
 import { resolveImmediateSpriteSource } from './sprite-preview.js';
@@ -27,13 +27,11 @@ var pet = {
   llmBusy: false,
   dragStarted: false,
   lastInteractionTime: 0,
-  lastScreenCapture: 0,
   lastScreenContext: null,
   mouseNearPet: false,
   showBubble: null,
   gainHeart: null,
   isSick: false,
-  walkRandomDirection: null,
   ensureAiProviderSelected: null,
   voice: function() { return voice(pet); },
   resizeWindowToFit: null,
@@ -64,7 +62,6 @@ var bubble = initBubble(pet);
 pet.showBubble = bubble.showBubble;
 
 var behavior = initBehavior(pet);
-pet.walkRandomDirection = behavior.walkRandomDirection;
 
 initInteraction(pet);
 
@@ -110,72 +107,74 @@ document.addEventListener('contextmenu', function(e) {
   });
 });
 
-listen('contextmenu:action', function(event) {
-  var action = event.payload && event.payload.action;
-  if (action === 'settings') {
-    configLoadedPromise.finally(function() {
-      openSettingsWindow(getSettingsSnapshot()).catch(function() {});
-    });
-  }
-  if (action === 'inspect') invoke('toggle_devtools').catch(function() {});
-  if (action === 'quit') pet.appWindow.close();
-});
-
-listen('settings:apply', function(event) {
-  var d = event.payload || {};
-  if (d.petName && d.petName !== pet.petName) {
-    pet.petName = d.petName;
-    pet.showBubble('call me ' + pet.petName + ' now!', 3000, true);
-  }
-  if (d.ownerName !== undefined) {
-    pet.ownerName = d.ownerName;
-  }
-  if (d.aiProvider) {
-    pet.aiProvider = d.aiProvider;
-    providerChooser.syncAiProvider(d.aiProvider);
-    saveConfigField('ai_provider', d.aiProvider).catch(function() {});
-  }
-  if (d.sprite) {
-    applySpriteSelection(d.sprite);
-    saveConfigField('sprite', d.sprite).catch(function() {});
-  }
-  if (d.scale && d.scale !== pet.sprite.scale) {
-    pet.sprite.setScale(d.scale);
-    resizeWindowToFit();
-    saveConfigField('pet_scale', String(d.scale)).catch(function() {});
-  }
-  if (d.petName !== undefined) saveConfigField('pet_name', d.petName).catch(function() {});
-  if (d.ownerName !== undefined) saveConfigField('owner_name', d.ownerName).catch(function() {});
-});
-
-listen('settings:preview-scale', function(event) {
-  var scale = event.payload && parseFloat(event.payload.scale);
-  if (!scale || scale <= 0 || scale === pet.sprite.scale) return;
-  pet.sprite.setScale(scale);
-  resizeWindowToFit();
-});
-
-listen('settings:preview-sprite', function(event) {
-  var payload = event.payload || {};
-  var sprite = payload.sprite;
-  if (!sprite) return;
-  applySpriteSelection(sprite, { dataUrl: payload.dataUrl });
-});
-
-listen('settings:request-state', function() {
-  configLoadedPromise.finally(function() {
-    emitTo('settings', 'settings:open', getSettingsSnapshot()).catch(function() {});
+function registerWindowAndSettingsEvents(configLoadedPromise) {
+  listen('contextmenu:action', function(event) {
+    var action = event.payload && event.payload.action;
+    if (action === 'settings') {
+      configLoadedPromise.finally(function() {
+        openSettingsWindow(getSettingsSnapshot()).catch(function() {});
+      });
+    }
+    if (action === 'inspect') invoke('toggle_devtools').catch(function() {});
+    if (action === 'quit') pet.appWindow.close();
   });
-});
 
-listen('chat:submit', function(event) {
-  var text = event.payload && event.payload.text;
-  if (!text) {
-    pet.sprite.setState('idle');
-    return;
-  }
-  handleChatMessage(text);
-});
+  listen('settings:apply', function(event) {
+    var d = event.payload || {};
+    if (d.petName && d.petName !== pet.petName) {
+      pet.petName = d.petName;
+      pet.showBubble('call me ' + pet.petName + ' now!', 3000, true);
+    }
+    if (d.ownerName !== undefined) {
+      pet.ownerName = d.ownerName;
+    }
+    if (d.aiProvider) {
+      pet.aiProvider = d.aiProvider;
+      providerChooser.syncAiProvider(d.aiProvider);
+      saveConfigField('ai_provider', d.aiProvider).catch(function() {});
+    }
+    if (d.sprite) {
+      applySpriteSelection(d.sprite);
+      saveConfigField('sprite', d.sprite).catch(function() {});
+    }
+    if (d.scale && d.scale !== pet.sprite.scale) {
+      pet.sprite.setScale(d.scale);
+      resizeWindowToFit();
+      saveConfigField('pet_scale', String(d.scale)).catch(function() {});
+    }
+    if (d.petName !== undefined) saveConfigField('pet_name', d.petName).catch(function() {});
+    if (d.ownerName !== undefined) saveConfigField('owner_name', d.ownerName).catch(function() {});
+  });
+
+  listen('settings:preview-scale', function(event) {
+    var scale = event.payload && parseFloat(event.payload.scale);
+    if (!scale || scale <= 0 || scale === pet.sprite.scale) return;
+    pet.sprite.setScale(scale);
+    resizeWindowToFit();
+  });
+
+  listen('settings:preview-sprite', function(event) {
+    var payload = event.payload || {};
+    var sprite = payload.sprite;
+    if (!sprite) return;
+    applySpriteSelection(sprite, { dataUrl: payload.dataUrl });
+  });
+
+  listen('settings:request-state', function() {
+    configLoadedPromise.finally(function() {
+      emitTo('settings', 'settings:open', getSettingsSnapshot()).catch(function() {});
+    });
+  });
+
+  listen('chat:submit', function(event) {
+    var text = event.payload && event.payload.text;
+    if (!text) {
+      pet.sprite.setState('idle');
+      return;
+    }
+    handleChatMessage(text);
+  });
+}
 
 async function handleChatMessage(text) {
   pet.gainHeart();
@@ -237,3 +236,5 @@ var configLoadedPromise = loadConfig().then(async function(cfg) {
   hearts.updateTogether();
   behavior.start();
 });
+
+registerWindowAndSettingsEvents(configLoadedPromise);

@@ -11,6 +11,7 @@ For the GitHub-facing contribution workflow and PR expectations, start with [Con
 1. [Product Spec](./product-spec.md)
 2. [Interaction Spec](./interaction-spec.md)
 3. [Development Workflow](./development-workflow.md)
+4. [PetPet MVP（工业摄像头 + 端侧计算验证版）](./petpet-mvp-industrial-camera.md)
 
 ## Asset Docs
 

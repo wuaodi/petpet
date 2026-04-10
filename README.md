@@ -87,6 +87,22 @@ If you're contributing or reviewing changes, start with **[Contributing](.github
 
 For the current product and interaction specs, use **[docs/README.md](docs/README.md)**.
 
+## TODO (PetPet MVP Next Steps)
+
+If you're validating the **industrial-camera + edge-compute** path first, this is the recommended order:
+
+- [ ] Define one-room zones (`food`, `water`, `litter`, `sleep`) and lock camera placement/angle.
+- [ ] Build a tiny edge runtime that outputs only state/events (not full video) to the desktop pet.
+- [ ] Implement the first stable state set: `sleeping`, `walking`, `eating`, `drinking`, `toilet`, `not_visible`.
+- [ ] Add event rules with conservative thresholds (long no-water, long no-food, long litter stay, long not-visible).
+- [ ] Wire desktop pet state-machine mapping (state -> animation/bubble/reminder) before adding more model complexity.
+- [ ] Add a daily timeline panel (today's sleep/eat/drink/activity/alerts) as the minimum useful summary.
+- [ ] Add fact-grounded AI responses ("what is my cat doing now?") using state/event logs as source of truth.
+- [ ] Run a 7-day dogfooding loop and track: daily opens, always-on rate, reminder opt-in, interaction frequency.
+- [ ] Only after metrics look good, move to multi-camera and multi-pet.
+
+See **[docs/petpet-mvp-industrial-camera.md](docs/petpet-mvp-industrial-camera.md)** for the detailed MVP scope and constraints.
+
 ## A Day in Its Life
 
 Your pet reacts to what's happening — not randomly, but contextually.
